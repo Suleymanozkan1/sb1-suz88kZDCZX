@@ -17,7 +17,47 @@ class Sahra_Storage {
 	const MAX_BYTES = 26214400; // 25 MB
 
 	const IMAGE_TYPES = array( 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif' );
-	const AUDIO_TYPES = array( 'audio/mpeg', 'audio/mp3', 'audio/ogg', 'audio/wav', 'audio/x-m4a', 'audio/mp4' );
+	const AUDIO_TYPES = array( 'audio/mpeg', 'audio/mp3', 'audio/ogg', 'audio/wav', 'audio/x-m4a', 'audio/mp4', 'audio/aac' );
+
+	/**
+	 * Sesin GERÇEK türü → tarayıcıya söylenecek tür.
+	 *
+	 * WordPress'in kendi listesi `m4a`yı `audio/mpeg` sayıyor: iPhone'dan
+	 * gelen bir m4a (AAC) `.mp3` adıyla kaydediliyor ve "MP3" diye
+	 * sunuluyordu. `nosniff` ile birlikte Safari dosyanın içine bakmadan
+	 * başlığa güveniyor ve çözemiyor. Tür bu yüzden dosyanın içinden
+	 * okunup tek bir doğru ada indirgeniyor. `video/mp4` da burada: finfo
+	 * sesten başka izi olmayan MP4 kabını sık sık böyle tanıyor.
+	 */
+	const AUDIO_REAL = array(
+		'audio/mpeg'     => 'audio/mpeg',
+		'audio/mp3'      => 'audio/mpeg',
+		'audio/x-mpeg'   => 'audio/mpeg',
+		'audio/mpeg3'    => 'audio/mpeg',
+		'audio/x-mp3'    => 'audio/mpeg',
+		'audio/mp4'      => 'audio/mp4',
+		'audio/x-m4a'    => 'audio/mp4',
+		'audio/m4a'      => 'audio/mp4',
+		'video/mp4'      => 'audio/mp4',
+		'audio/aac'      => 'audio/aac',
+		'audio/x-aac'    => 'audio/aac',
+		'audio/x-hx-aac-adts' => 'audio/aac',
+		'audio/ogg'      => 'audio/ogg',
+		'application/ogg' => 'audio/ogg',
+		'audio/wav'      => 'audio/wav',
+		'audio/x-wav'    => 'audio/wav',
+		'audio/wave'     => 'audio/wav',
+		'audio/vnd.wave' => 'audio/wav',
+	);
+
+	/** Kayıtlı dosyanın uzantısından sunulacak ses türü. */
+	const AUDIO_BY_EXT = array(
+		'mp3' => 'audio/mpeg',
+		'm4a' => 'audio/mp4',
+		'aac' => 'audio/aac',
+		'ogg' => 'audio/ogg',
+		'wav' => 'audio/wav',
+	);
 
 	/** @var Sahra_Storage_Driver|null */
 	private static $driver = null;
@@ -157,6 +197,10 @@ class Sahra_Storage {
 		 * Content-Type istemcinin yazdığı bir metin, .php uzantılı bir
 		 * dosyaya "image/png" demek serbest.
 		 */
+		if ( self::AUDIO_TYPES === $allowed ) {
+			return self::validate_audio( $file );
+		}
+
 		$kontrol = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'] );
 		$mime    = $kontrol['type'] ? $kontrol['type'] : '';
 
@@ -177,6 +221,40 @@ class Sahra_Storage {
 		return $mime;
 	}
 
+	/**
+	 * Ses dosyasının türü İÇERİKTEN okunur.
+	 *
+	 * Dosya adına bakan `wp_check_filetype_and_ext` iki yoldan yanılıyordu:
+	 * m4a'yı mp3 sayıyordu (yukarıya bakın) ve iPhone kayıtlarını finfo
+	 * `video/mp4` dediği için "tür uyuşmuyor" diye reddediyordu.
+	 */
+	private static function validate_audio( $file ) {
+		$gercek = '';
+		if ( function_exists( 'finfo_open' ) ) {
+			$finfo  = finfo_open( FILEINFO_MIME_TYPE );
+			$gercek = (string) finfo_file( $finfo, $file['tmp_name'] );
+			finfo_close( $finfo );
+		}
+
+		// finfo yoksa ya da tanıyamadıysa uzantıya düşülür.
+		if ( ! isset( self::AUDIO_REAL[ $gercek ] ) ) {
+			$uzanti = strtolower( pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) );
+			$gercek = ( '' === $gercek || 'application/octet-stream' === $gercek ) && isset( self::AUDIO_BY_EXT[ $uzanti ] )
+				? self::AUDIO_BY_EXT[ $uzanti ]
+				: '';
+		}
+
+		if ( ! isset( self::AUDIO_REAL[ $gercek ] ) ) {
+			return new WP_Error(
+				'sahra_tur',
+				__( 'Bu ses dosyası türü kabul edilmiyor. MP3, M4A, OGG ya da WAV yükleyin.', 'sahra-davetiye' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		return self::AUDIO_REAL[ $gercek ];
+	}
+
 	/** Çakışmayan, tahmin edilemeyen dosya adı. */
 	public static function new_name( $mime ) {
 		$uzanti = array(
@@ -191,6 +269,7 @@ class Sahra_Storage {
 			'audio/wav'   => 'wav',
 			'audio/x-m4a' => 'm4a',
 			'audio/mp4'   => 'm4a',
+			'audio/aac'   => 'aac',
 		);
 
 		$son = isset( $uzanti[ $mime ] ) ? $uzanti[ $mime ] : 'bin';
@@ -198,6 +277,12 @@ class Sahra_Storage {
 	}
 
 	public static function mime_for( $file_name ) {
+		// WordPress'in listesi m4a'yı audio/mpeg sayıyor; ses için kendi eşlememiz.
+		$uzanti = strtolower( pathinfo( (string) $file_name, PATHINFO_EXTENSION ) );
+		if ( isset( self::AUDIO_BY_EXT[ $uzanti ] ) ) {
+			return self::AUDIO_BY_EXT[ $uzanti ];
+		}
+
 		$tur = wp_check_filetype( $file_name );
 		return $tur['type'] ? $tur['type'] : 'application/octet-stream';
 	}

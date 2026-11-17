@@ -345,17 +345,75 @@ class Sahra_Render {
 		exit;
 	}
 
+	/**
+	 * Dosyayı gönderir — parçalı (Range) isteklerle birlikte.
+	 *
+	 * Çiftin yüklediği ses misafirin telefonunda ÇALMIYORDU. Safari (iPhone,
+	 * iPad, Mac) bir ses/video dosyasını oynatmadan önce `Range: bytes=0-1`
+	 * ile yalnızca ilk iki baytı istiyor; sunucu 206 Partial Content ile
+	 * cevap vermezse dosyayı oynatılamaz sayıp hiç başlatmıyor. Hazır
+	 * parçalar web sunucusunun kendisinden statik dosya olarak gittiği için
+	 * Range'i Apache/Nginx karşılıyordu ve çalıyordu; yüklenen ses ise bu
+	 * PHP rotasından gidiyordu ve her isteğe dosyanın tamamını 200 ile
+	 * döndürüyordu. Chrome buna göz yumuyor, Safari yummuyor — sorun
+	 * "bende çalıyor, karşı tarafta çalmıyor" diye görünüyordu.
+	 *
+	 * Tek aralık destekleniyor; tarayıcıların medya için gönderdiği budur.
+	 * Çoklu aralık (`bytes=0-1,5-9`) ya da çözülemeyen başlık tam dosyaya
+	 * düşer — RFC 9110 buna izin veriyor.
+	 */
 	private static function send_binary( $body, $mime, $public ) {
+		$boy        = strlen( $body );
+		$baslangic  = 0;
+		$bitis      = $boy - 1;
+		$parcali    = false;
+		$aralik     = isset( $_SERVER['HTTP_RANGE'] ) ? trim( (string) wp_unslash( $_SERVER['HTTP_RANGE'] ) ) : ''; // phpcs:ignore
+
+		if ( $boy > 0 && preg_match( '/^bytes=(\d*)-(\d*)$/', $aralik, $m ) && ( '' !== $m[1] || '' !== $m[2] ) ) {
+			if ( '' === $m[1] ) {
+				// Son N bayt: "bytes=-500".
+				$baslangic = max( 0, $boy - (int) $m[2] );
+			} else {
+				$baslangic = (int) $m[1];
+				if ( '' !== $m[2] ) {
+					$bitis = min( (int) $m[2], $boy - 1 );
+				}
+			}
+
+			if ( $baslangic >= $boy || $baslangic > $bitis ) {
+				nocache_headers();
+				status_header( 416 );
+				header( 'Content-Range: bytes */' . $boy );
+				exit;
+			}
+			$parcali = true;
+		}
+
 		nocache_headers();
 		header_remove( 'Cache-Control' );
 		header( 'Content-Type: ' . $mime );
-		header( 'Content-Length: ' . strlen( $body ) );
+		header( 'Accept-Ranges: bytes' );
 		header( 'X-Content-Type-Options: nosniff' );
 		header(
 			$public
 				? 'Cache-Control: public, max-age=31536000, immutable'
 				: 'Cache-Control: private, max-age=0, no-store'
 		);
+
+		if ( $parcali ) {
+			status_header( 206 );
+			header( 'Content-Range: bytes ' . $baslangic . '-' . $bitis . '/' . $boy );
+			header( 'Content-Length: ' . ( $bitis - $baslangic + 1 ) );
+			$body = substr( $body, $baslangic, $bitis - $baslangic + 1 );
+		} else {
+			header( 'Content-Length: ' . $boy );
+		}
+
+		// HEAD isteği gövde beklemiyor; Safari oynatmadan önce bunu da soruyor.
+		if ( isset( $_SERVER['REQUEST_METHOD'] ) && 'HEAD' === $_SERVER['REQUEST_METHOD'] ) { // phpcs:ignore
+			exit;
+		}
+
 		echo $body; // phpcs:ignore
 		exit;
 	}

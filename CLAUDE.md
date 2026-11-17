@@ -557,6 +557,15 @@ Bunların hepsi bu projede gerçekten oldu; tekrar edilmesin.
   kalır (`admin.css`): orası çiftin doldurduğu bir form ekranı, davetiye
   değil. İki dosya ayrı belirteç tanımlıyor ve bu BİLEREK böyle; birini
   büyütürken ötekine dokunulmaz.
+- **PHP'den akıtılan medya Range (206) destekler.** Çiftin yüklediği ses
+  `/sahra-dosya/` rotasından gidiyor; rota her isteğe tam dosyayı 200 ile
+  döndürünce Safari (iPhone) sesi HİÇ çalmıyordu — oynatmadan önce
+  `Range: bytes=0-1` soruyor ve 206 bekliyor. Hazır parçalar statik dosya
+  olduğu için web sunucusu Range'i karşılıyor ve çalıyordu: "bende çalıyor,
+  karşı tarafta çalmıyor". `send_binary` tek aralığı, HEAD'i ve 416'yı
+  karşılıyor. Ses türü dosyanın İÇİNDEN okunur (`validate_audio`):
+  WordPress'in listesi m4a'yı `audio/mpeg` sayıyor, iPhone kaydı `.mp3`
+  adıyla "MP3" diye sunuluyordu.
 - Davetiye açılışta SESSİZ: müzik kendiliğinden çalmaz, misafir sağ
   alttaki düğmeye dokununca başlar. Kahramanda katılım düğmesi yok;
   katılım bölümü sayfada durur.
