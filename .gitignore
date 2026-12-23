@@ -20,3 +20,4 @@ data/uploads/
 # Eklenti paketi kaynaktan üretiliyor; depoda ikinci bir kopyası durmasın.
 wordpress/*.zip
 wordpress/dist/
+/*.zip
