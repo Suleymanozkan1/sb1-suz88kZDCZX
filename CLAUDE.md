@@ -580,6 +580,16 @@ Bunların hepsi bu projede gerçekten oldu; tekrar edilmesin.
   gidilecek yer yok). Her düğme KENDİ bölümünden sonrakinin tepesine
   götürür — hedef kaydırma konumundan değil, düğmenin bölümünden
   hesaplanır. Sayfa dibe dayandığında son basış oraya iner.
+- **Göl Mahal sürümü** (golmahaldavet.com, AYRI site) bu kaynaktan
+  ÜRETİLİR, ayrı kopya tutulmaz: `python3 wordpress/golmahal-uret.py` →
+  `wordpress/dist/golmahal-davetiye-<sürüm>.zip`. Ayrı site olduğu için
+  iç adlar (sınıf, tablo, seçenek, rota, uploads klasörü) Sahra'yla aynı;
+  değişen yalnızca GÖRÜNEN ad ("Göl Mahal Davetiye", imzada "Göl Mahal"),
+  tek marka (Göl Mahal, @golmahaldavet) ve açılış videosunun olmaması
+  (videoda Sahra logosu ve telefonu var). Betik her değiştirmenin kaynakta
+  beklenen sayıda geçtiğini ve görünen yerde Sahra/Grand kalmadığını
+  ölçüyor; Sahra'ya yeni görünen metin eklenince betik düşer — o metin
+  betiğe de eklenir.
 - Sosyal hesap etiketinde adres değil `@kullanıcıadı` görünür.
 - Çift kendi Instagram'ını kullanıcı adıyla yazabilir (`@perihan`);
   adres üründe tamamlanır.
