@@ -140,6 +140,24 @@ class Sahra_Storage {
 			return $oldugu_gibi;
 		}
 
+		/*
+		 * Yön, küçültmeden ÖNCE piksellere işleniyor.
+		 *
+		 * Telefon dik çekilen kareyi yatay kaydedip yanına "döndürerek
+		 * göster" (EXIF) notu düşüyor. GD kaydederken o notu siliyor:
+		 * fotoğraf albümde yan duruyordu ve özgün dosya saklanmadığı için
+		 * sonradan düzelmiyordu. Not okunamıyorsa (exif eklentisi yok)
+		 * GD'ye hiç verilmiyor; büyük dosya, yan fotoğraftan iyidir.
+		 */
+		if ( 'image/jpeg' === $mime ) {
+			if ( ! is_callable( 'exif_read_data' ) && $editor instanceof WP_Image_Editor_GD ) {
+				return $oldugu_gibi;
+			}
+			if ( is_wp_error( $editor->maybe_exif_rotate() ) ) {
+				return $oldugu_gibi;
+			}
+		}
+
 		$boyut = $editor->get_size();
 		if ( ! empty( $boyut['width'] ) && ! empty( $boyut['height'] )
 			&& ( $boyut['width'] > self::MAX_EDGE || $boyut['height'] > self::MAX_EDGE ) ) {

@@ -596,6 +596,14 @@ Bunların hepsi bu projede gerçekten oldu; tekrar edilmesin.
 - Yüklenen görseller depoya yazılmadan önce küçültülüp yeniden
   sıkıştırılır (uzun kenar 2000 px, JPEG 82). Çevrilemeyen dosya
   olduğu gibi yüklenir — sıkıştırma yüzünden yükleme düşmez.
+- Fotoğrafın YÖNÜ küçültmeden önce piksellere işlenir
+  (`maybe_exif_rotate`). GD kaydederken EXIF'i siliyor: telefonla dik
+  çekilen kare albümde yan duruyordu ve özgün saklanmadığı için geri
+  dönüşü yoktu. Sıkıştırma turu EXIF'li dosyayla ölçülür; EXIF'siz
+  sınama görseli bu hatayı göstermez.
+- Misafir fotoğraf girdisinde `capture` YOKTUR: telefonu kameraya
+  zorluyor, galeriden seçtirmiyor. Fotoğrafa yazılan not çiftin
+  albümünde karenin altında görünür.
 - IBAN gibi KOPYALANAN/OKUNAN diziler süslü yazıyla yazılmaz: düz, tek
   genişlikli yazı (`--f-mono`) ve `tabular-nums`. Süslü yazının eski
   üslup rakamları farklı yükseklikte ve 0/O ayrımını yitiriyor; hane

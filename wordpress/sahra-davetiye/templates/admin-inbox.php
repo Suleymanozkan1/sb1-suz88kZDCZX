@@ -226,6 +226,9 @@ include SAHRA_DIR . 'templates/admin-header.php';
 								<figcaption>
 									<?php echo esc_html( $foto->uploader_name ? $foto->uploader_name : __( 'İsimsiz', 'sahra-davetiye' ) ); ?>
 									· <?php echo esc_html( size_format( (int) $foto->size ) ); ?>
+									<?php if ( $foto->note ) : ?>
+										<span class="foto-notu">“<?php echo esc_html( $foto->note ); ?>”</span>
+									<?php endif; ?>
 								</figcaption>
 							</figure>
 						<?php endforeach; ?>

@@ -54,8 +54,14 @@ $isimler = trim( $d['brideName'] . ' ' . $conj . ' ' . $d['groomName'] );
 
 		<div class="field-row">
 			<label class="field-label" for="up-file">Fotoğraflar</label>
-			<?php /* capture: telefonda doğrudan kameraya erişir. */ ?>
-			<input class="field" id="up-file" type="file" accept="image/*" multiple capture="environment">
+			<?php
+			/*
+			 * `capture` YOK: telefonu doğrudan kameraya zorluyor ve misafir
+			 * düğün boyunca çektiği kareleri galeriden seçemiyordu. Bu hâliyle
+			 * telefon ikisini de soruyor.
+			 */
+			?>
+			<input class="field" id="up-file" type="file" accept="image/*" multiple>
 		</div>
 
 		<p class="t-body" style="color:var(--c-on-dark-faint)">Fotoğraf başına en fazla 25 MB.</p>

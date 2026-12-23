@@ -818,6 +818,14 @@ body.sahra-ekran #wpwrap::before {
   color: var(--c-on-dark-faint);
 }
 
+.sahra-fotograflar .foto-notu {
+  display: block;
+  margin-top: 0.2rem;
+  font-style: italic;
+  color: var(--c-on-dark-soft);
+  overflow-wrap: anywhere;
+}
+
 /* ── Boş durum ───────────────────────────────────────────────────────── */
 
 /* Seçilen sesin adı — adresin yerini alan tek satır. */
